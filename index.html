@@ -188,6 +188,21 @@ main{padding:18px 0 40px}
 .rec small{display:block;color:var(--mute);font-size:13px}
 .rec b{font:700 20px "Barlow Condensed",sans-serif}
 .rec button,.pain button{color:var(--mute)}
+.acc{border:1px solid var(--line);border-radius:2px;margin-top:8px;background:#141618}
+.acc>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 14px;font-weight:600}
+.acc>summary::-webkit-details-marker{display:none}
+.acc>summary::before{content:"";width:8px;height:8px;border-right:2px solid var(--mute);border-bottom:2px solid var(--mute);transform:rotate(-45deg);transition:transform .15s;flex:none}
+.acc[open]>summary::before{transform:rotate(45deg)}
+.acc>summary span{flex:1}
+.acc>summary b{font:700 20px "Barlow Condensed",sans-serif}
+.acc>summary .bar2{flex:0 0 90px;height:6px;background:#26292d;border-radius:1px;overflow:hidden}.acc>summary .bar2 i{display:block;height:100%;background:#d7dce0}
+.acc.acctop{background:transparent}
+@media(max-width:520px){.acc>summary .bar2{display:none}}
+.acc.acctop>summary{font:700 24px "Barlow Condensed",sans-serif;letter-spacing:.4px;min-height:56px}
+.acc.acctop>summary b{font-size:24px}
+.acc.acctop>div{padding:0 10px 10px}
+.acc .acc>div{padding:0 14px 6px}
+.acc .acc>summary small{color:var(--mute);font-weight:400;font-size:13px}
 .skg{display:flex;justify-content:space-between;font:700 15px Barlow,sans-serif;text-transform:none;color:var(--mute);margin:18px 0 2px;padding-bottom:4px;border-bottom:2px solid var(--line)}
 .skg span:last-child{color:var(--en)}
 .sk{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:15px}
@@ -242,7 +257,8 @@ main{padding:18px 0 40px}
   <section class="panel">
     <h2>Técnica de maniobras</h2>
     <p class="sub">Toca tu nivel en cada maniobra: 0 sin conocer · 1 practicada con guía · 2 autónomo · 3 fluido bajo presión (frío, cansancio, prisa). Cada toque guarda la fecha de práctica; lo que pase de 6 meses se marca para repasar.</p>
-    <div class="two"><div><h3>Verticales · <span id="tVP"></span></h3><div id="skV"></div></div><div><h3>Horizontales: nieve, hielo y glaciar · <span id="tHP"></span></h3><div id="skH"></div></div></div>
+    <details class="acc acctop" data-acc="V"><summary><span>Verticales</span><b id="tVP"></b></summary><div id="skV"></div></details>
+    <details class="acc acctop" data-acc="H"><summary><span>Horizontales: nieve, hielo y glaciar</span><b id="tHP"></b></summary><div id="skH"></div></details>
   </section>
 
   <section class="panel">
@@ -781,13 +797,17 @@ function renderDisc(){
   <h3>Últimos registros</h3><div class="rec">${rec.length?rec.map(e=>`<div><span>${esc([e.peak,e.name].filter(Boolean).join(' · ')||'Sin nombre')}<small>${esc(styName(d,e.style))} · ${esc(fmtS.format(parse(e.date)))}${e.pitches?' · '+esc(e.pitches)+' largos':''}${e.note?' · '+esc(e.note):''}</small></span><b>${esc(e.grade||(e.alt?fmtN(e.alt)+' m':'—'))}</b><button type="button" data-pdel="${esc(e.id)}" aria-label="Borrar">✕</button></div>`).join(''):'<p class="sub">Aún no hay registros en esta disciplina.</p>'}</div>`;
 }
 
+const accOpen=new Set();
+document.addEventListener('toggle',e=>{const d=e.target;if(d.matches&&d.matches('details[data-acc]')){d.open?accOpen.add(d.dataset.acc):accOpen.delete(d.dataset.acc)}},true);
 function renderSkills(){
   const s=skills();
   for(const side of['V','H']){
-    $('#sk'+side).innerHTML=SK[side].map(([gname,items])=>`<h4 class="skg"><span>${esc(gname)}</span><span>${skScore(side,items)}%</span></h4>`+items.map(([k,name])=>{const l=s.lv?.[k]||0,at=s.at?.[k],old=at&&l>0&&daysAgo(at)>180;
-      return `<div class="sk"><div>${esc(name)}${at?`<small class="${old?'warn':''}">${old?'Repasar · ':''}${LV[l]} · ${fmtAgo(at)}</small>`:`<small>${LV[l]}</small>`}</div><div class="lv">${[0,1,2,3].map(j=>`<button type="button" class="${j&&j<=l?'on':''} ${j===l?'cur':''}" data-sk="${k}" data-l="${j}" aria-pressed="${j===l}" aria-label="${esc(name)}: ${LV[j]}">${j}</button>`).join('')}</div></div>`}).join('')).join('');
+    $('#sk'+side).innerHTML=SK[side].map(([gname,items],gi_)=>{const k0=side+'g'+gi_,sc=skScore(side,items),lv=s.lv||{},rep=items.filter(([k])=>{const at=s.at?.[k];return at&&(lv[k]||0)>0&&daysAgo(at)>180}).length;
+      return `<details class="acc" data-acc="${k0}" ${accOpen.has(k0)?'open':''}><summary><span>${esc(gname)} <small>· ${items.length} maniobras${rep?` · <span style="color:#ff8a6b">${rep} para repasar</span>`:''}</small></span><span class="bar2"><i style="width:${sc}%"></i></span><b>${sc}%</b></summary><div>`+
+      items.map(([k,name])=>skRow(k,name,lv[k]||0,s.at?.[k])).join('')+`</div></details>`}).join('');
     $('#t'+side+'P').textContent=skScore(side)+'%';
   }
+  for(const d of document.querySelectorAll('details.acc.acctop'))if(accOpen.has(d.dataset.acc))d.open=true;
 }
 
 function testCard(k){
