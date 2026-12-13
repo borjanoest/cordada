@@ -57,7 +57,7 @@ header .wrap{position:relative;z-index:1}
       <div class="prof" id="prof" role="group" aria-label="Perfil"></div>
       <button class="add" id="addBtn" type="button"><span aria-hidden="true" style="font-size:22px;line-height:1">+</span> Nueva salida</button>
     </div>
-    <nav class="tabs" aria-label="Secciones"><a href="#calendario" id="tabCal">Calendario</a><a href="#progreso" id="tabProg">Progreso</a><span class="me"><span id="who"></span><button type="button" id="logout" hidden>Salir</button></span></nav>
+    <nav class="tabs" aria-label="Secciones"><a href="#calendario" id="tabCal">Calendario</a><a href="#progreso" id="tabProg">Progreso</a><span class="me"><span id="who"></span><button type="button" id="logout" hidden>Copiar enlace</button></span></nav>
     <div class="stats" id="stats"></div>
   </div>
 </header>
@@ -407,18 +407,16 @@ h1,h2,h3,.bar h2,#vProg h2{letter-spacing:.4px}
 #login .lnk{color:var(--mute);font-size:14px;margin-top:6px;text-decoration:underline}
 </style>
 <div id="login" hidden>
-  <form id="lgForm" autocomplete="on">
+  <form id="lgForm" autocomplete="off">
     <h2><svg viewBox="0 0 40 40" width="38" height="38" aria-hidden="true"><path d="M2 34 16 9l8 13 4-6 10 18Z" fill="#e0612a"/><path d="M16 9l5 8-5-3-4 4Z" fill="#fff"/></svg>Cordada</h2>
-    <p class="sub">Entra con tu usuario.</p>
-    <label for="lgEmail">Correo</label><input class="f" id="lgEmail" type="email" autocomplete="username" required>
-    <label for="lgPass">Contraseña</label><input class="f" id="lgPass" type="password" autocomplete="current-password" required>
+    <p class="sub">Abre el enlace privado de vuestra cordada, o pégalo aquí.</p>
+    <label for="lgKey">Enlace o clave</label><input class="f" id="lgKey" required placeholder="https://borjanoest.github.io/cordada/#c=…">
     <p class="err" id="lgErr" role="alert"></p>
     <button type="submit" class="save">Entrar</button>
-    <button type="button" class="lnk" id="lgReset">He olvidado la contraseña</button>
+    <button type="button" class="lnk" id="lgLocal">Usar sin compartir, solo en este dispositivo</button>
   </form>
 </div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
 <script>
@@ -445,7 +443,9 @@ const other=()=>prof==='borja'?'alba':'borja';
 let showOther=false;
 const D={};for(const k in PROFS){D[k]={ev:[],prog:[],cfg:{},loaded:false};try{const c=JSON.parse(localStorage.getItem('cordada.'+k)||'null');if(c){D[k]={ev:c.ev||[],prog:c.prog||[],cfg:c.cfg||{},loaded:true}}}catch{}}
 let events=D[prof].ev,db=null,path=null,loaded=D[prof].loaded;
-const col=(p,c)=>'profiles/'+p+'/'+c;
+let KEY='';try{KEY=localStorage.getItem('cordada.key')||''}catch{}
+{const m=location.hash.match(/^#c=([A-Za-z0-9]{16,})$/);if(m){KEY=m[1];try{localStorage.setItem('cordada.key',KEY)}catch{}history.replaceState(null,'',location.pathname+location.search)}}
+const col=(p,c)=>'cordadas/'+KEY+'/profiles/'+p+'/'+c;
 let view=new Date();view.setDate(1);
 let sel=todayS();
 let filt={aventura:true,entreno:true,rutina:true},q='';
@@ -1015,25 +1015,24 @@ function start(){
 }
 function stop(){unsubs.forEach(u=>u());unsubs=[];started=false;db=null}
 function showMsg(t){$('#migrMsg').textContent=t;$('#migr').hidden=false}
-const ERR={'auth/invalid-credential':'Correo o contraseña incorrectos.','auth/wrong-password':'Contraseña incorrecta.','auth/user-not-found':'No existe ese usuario.','auth/invalid-email':'El correo no es válido.','auth/too-many-requests':'Demasiados intentos. Espera unos minutos.','auth/network-request-failed':'Sin conexión. Revisa tu red.'};
-if(!window.firebase||!CFG.firebase||!CFG.firebase.apiKey||/PEGA/.test(CFG.firebase.apiKey)){
-  showMsg('Modo local: los datos solo se guardan en este navegador. Rellena config.js para compartirlos entre Borja y Alba.');allLoaded();
-}else{
-  firebase.initializeApp(CFG.firebase);
-  const auth=firebase.auth();
-  auth.onAuthStateChanged(u=>{
-    if(!u){stop();$('#login').hidden=false;$('#logout').hidden=true;$('#who').textContent='';return}
-    $('#login').hidden=true;$('#logout').hidden=false;$('#who').textContent=u.email;
-    const pp=(CFG.perfilPorEmail||{})[(u.email||'').toLowerCase()];
-    if(pp&&PROFS[pp]&&!started&&pp!==prof){prof=pp;try{localStorage.setItem('cordada.prof',pp)}catch{}events=D[pp].ev;prog=D[pp].prog;cfg=D[pp].cfg;loaded=D[pp].loaded;renderProf()}
-    start();render();
-  });
-  $('#lgForm').onsubmit=async e=>{e.preventDefault();$('#lgErr').textContent='';
-    try{await auth.signInWithEmailAndPassword($('#lgEmail').value.trim(),$('#lgPass').value)}catch(err){$('#lgErr').textContent=ERR[err.code]||'No se pudo entrar ('+err.code+').'}};
-  $('#lgReset').onclick=async()=>{const m=$('#lgEmail').value.trim();if(!m){$('#lgErr').textContent='Escribe tu correo arriba y vuelve a pulsar.';return}
-    try{await auth.sendPasswordResetEmail(m);$('#lgErr').textContent='Te hemos enviado un correo para cambiar la contraseña.'}catch(err){$('#lgErr').textContent=ERR[err.code]||'No se pudo enviar el correo.'}};
-  $('#logout').onclick=()=>auth.signOut();
+function shareLink(){return location.origin+location.pathname+'#c='+KEY}
+function connect(){
+  $('#login').hidden=true;$('#who').textContent='Cordada compartida';$('#logout').hidden=false;
+  if(!firebase.apps.length)firebase.initializeApp(CFG.firebase);
+  start();render();
 }
+$('#logout').onclick=async()=>{try{await navigator.clipboard.writeText(shareLink());toast('Enlace copiado: pásaselo a tu compañero')}catch{toast(shareLink())}};
+if(!window.firebase||!CFG.firebase||!CFG.firebase.apiKey){
+  showMsg('Sin conexión con la base de datos: los datos se guardan solo en este dispositivo.');allLoaded();
+}else if(KEY){connect()}
+else{
+  $('#login').hidden=false;
+  $('#lgForm').onsubmit=e=>{e.preventDefault();const v=$('#lgKey').value.trim(),m=v.match(/#c=([A-Za-z0-9]{16,})/)||v.match(/^([A-Za-z0-9]{16,})$/);
+    if(!m){$('#lgErr').textContent='Ese enlace no es válido. Pide a tu compañero que te lo copie de nuevo.';return}
+    KEY=m[1];try{localStorage.setItem('cordada.key',KEY)}catch{}connect()};
+  $('#lgLocal').onclick=()=>{$('#login').hidden=true;showMsg('Modo local: los datos se guardan solo en este dispositivo. Abre el enlace de la cordada para compartirlos.');allLoaded()};
+}
+
 }
 </script>
 </body>

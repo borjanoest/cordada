@@ -1,13 +1,13 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Solo Borja y Alba pueden leer y escribir. Cambia los correos por los vuestros.
-    function esCordada() {
-      return request.auth != null
-        && request.auth.token.email in ['borja@ejemplo.com', 'alba@ejemplo.com'];
+    // Sustituye CLAVE por la clave privada de vuestro enlace (#c=...).
+    match /cordadas/CLAVE/profiles/{perfil}/{coleccion}/{id} {
+      allow read, write: if perfil in ['borja', 'alba']
+        && coleccion in ['ev', 'prog', 'cfg'];
     }
-    match /profiles/{perfil}/{coleccion}/{id} {
-      allow read, write: if esCordada() && perfil in ['borja', 'alba'];
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }
