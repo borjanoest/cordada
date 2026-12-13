@@ -114,7 +114,7 @@ main{padding:18px 0 40px}
     </div>
     <div class="dow"><div>Lun</div><div>Mar</div><div>Mié</div><div>Jue</div><div>Vie</div><div>Sáb</div><div>Dom</div></div>
     <div class="month" id="month"></div>
-    <p class="demo" id="demo" hidden>Estás viendo planes de ejemplo. Desaparecen en cuanto crees el primero tuyo.</p>
+    <p class="demo" id="demo" hidden></p>
   </section>
 
 <style>
@@ -219,7 +219,7 @@ main{padding:18px 0 40px}
 </style>
 <div id="vProg" hidden>
 <main><div class="wrap">
-  <p class="demo" id="pDemo" hidden style="margin:0 0 10px">Estás viendo datos de ejemplo. Desaparecen en cuanto registres algo tuyo.</p>
+  <p class="demo" id="pDemo" hidden></p>
   <section class="panel">
     <div class="pg">
       <svg id="radar" viewBox="-70 0 500 300" role="img" aria-label="Radar de tus diez índices"></svg>
@@ -451,23 +451,8 @@ let sel=todayS();
 let filt={aventura:true,entreno:true,rutina:true},q='';
 
 // ---- muestras (solo se muestran si no hay planes propios) ----
-function demo(){
-  const t=new Date(),mon=addD(t,-dowM(t)),tdy=todayS();
-  const d=n=>ymd(addD(mon,n));
-  const ev=[
-    {id:'d1',demo:1,type:'rutina',title:'Fuerza y movilidad',date:d(-56),time:'07:00',dur:30,rpe:5,rep:{f:'weekly',days:[0,2,4]},done:{},cl:[],notes:'Sentadilla búlgara, step-ups con lastre, plancha, tobillos.'},
-    {id:'d2',demo:1,type:'entreno',title:'Escaleras con mochila 12 kg',date:d(-55),time:'19:00',dur:60,rpe:6,gain:800,loc:'Bunkers del Carmel',rep:{f:'weekly',days:[1]},done:{},cl:[],notes:'Zona 2. Bajar sin carga para cuidar rodillas.'},
-    {id:'d6',demo:1,type:'entreno',title:'Rocódromo: bloque y suspensiones',date:d(-53),time:'19:30',dur:90,rpe:7,loc:'Rocódromo',rep:{f:'weekly',days:[3]},done:{},cl:[]},
-    {id:'d3',demo:1,type:'entreno',title:'Trail en cuestas',date:d(-51),time:'09:00',dur:150,rpe:6,gain:1200,loc:'Collserola',rep:{f:'weekly',days:[5]},done:{},cl:[]},
-    {id:'d4',demo:1,type:'aventura',title:'Pedraforca por la tartera',date:d(13),time:'06:30',dur:420,rpe:8,loc:'Pedraforca',alt:2506,gain:1150,grade:'PD',rep:{f:'none'},done:{},cl:[{t:'Crampones y piolet',ok:true},{t:'Casco',ok:true},{t:'Frontal',ok:false},{t:'Revisar parte de aludes',ok:false}],notes:'Salida desde Gresolet. Plan B: Collada del Verdet si hay placas.'},
-    {id:'d5',demo:1,type:'aventura',title:'Aneto por el glaciar',date:d(27),time:'05:00',dur:600,rpe:9,loc:'Aneto',alt:3404,gain:1350,grade:'PD',rep:{f:'none'},done:{},cl:[{t:'Cuerda 30 m y arnés',ok:false},{t:'Crampones y piolet',ok:false},{t:'Reserva en La Renclusa',ok:false},{t:'ARVA, pala y sonda',ok:false}],notes:'Atención al paso de Mahoma.'}
-  ];
-  for(const e of ev){if(e.rep.f!=='weekly')continue;let i=0;
-    for(let x=parse(e.date);ymd(x)<tdy;x=addD(x,1))if(e.rep.days.includes(dowM(x))&&(i++%6)!==4)e.done[ymd(x)]=true}
-  return ev;
-}
 let DE=null;
-const list=()=>events.length?events:(loaded?(DE||=demo()):[]);
+const list=()=>events;
 
 // ---- ocurrencias en un rango ----
 function occ(a,b,raw){
@@ -516,7 +501,7 @@ function renderMonth(){
       `<span class="dots">${os.slice(0,4).map(o=>`<i class="t-${o.e.type}"></i>`).join('')}</span></button>`;
   }
   $('#month').innerHTML=h;
-  $('#demo').hidden=!(loaded&&!events.length);
+  $('#demo').hidden=true;
 }
 function itemHTML(o,showDate){
   if(o.who){const e=o.e,t=TYPES[e.type],pf=PROFS[o.who];
@@ -703,45 +688,9 @@ const DEC={none:'Sin decisión clave',seguir:'Seguir · bien tomada',retirada:'R
 const ZONAS=['Dedos / poleas','Codo','Hombro','Lumbar','Rodilla','Tobillo / Aquiles'];
 
 let prog=D[prof].prog,cfg=D[prof].cfg,curDisc='deportiva';
-const pDemo=()=>loaded&&!prog.length&&!cfg.skills&&!cfg.goals&&!cfg.mind;
+const pDemo=()=>false;
 let DP=null;
-function demoProg(){
-  const m=n=>ymd(addD(new Date(),-n));let n=0;
-  const A=(d,g,st,days,name,pit)=>({id:'p'+(n++),demo:1,k:'asc',disc:d,grade:g,style:st,date:m(days),name,pitches:pit||''});
-  const T=(t,v,days)=>({id:'p'+(n++),demo:1,k:'test',test:t,v,date:m(days)});
-  const pr=[
-    A('bloque','6A','encadenada',320,'La panza'),A('bloque','6A+','encadenada',250,'Techito'),A('bloque','6B','intento',200,'El canto'),A('bloque','6B','encadenada',150,'El canto'),A('bloque','6A','flash',80,'Diedro bajo'),A('bloque','6B+','encadenada',60,'Bidedo'),A('bloque','6A+','flash',40,'Travesía corta'),A('bloque','6B','flash',22,'La roma'),A('bloque','5+','vista',15,'Placa'),A('bloque','6A','vista',33,'El bombo'),A('bloque','6A','flash',14,'Arista'),A('bloque','6C','intento',8,'Proyecto del techo'),
-    A('deportiva','6a','vista',300,'Sector Ermita'),A('deportiva','6b','encadenada',230,'Fisura roja'),A('deportiva','6a+','vista',180,'Placa gris'),A('deportiva','6b+','encadenada',120,'Desplome'),A('deportiva','6a','vista',75,'Calentamiento'),A('deportiva','6b','vista',60,'Columna'),A('deportiva','6c','encadenada',38,'La chorrera'),A('deportiva','6a+','vista',30,'Diedro'),A('deportiva','6b+','flash',45,'Pilar amarillo'),A('deportiva','6b','vista',18,'Regletas'),A('deportiva','6a+','vista',17,'Muro'),A('deportiva','6b+','encadenada',9,'Bombo'),A('deportiva','6c+','intento',4,'Proyecto'),
-    A('largos','5c','vista',260,'Espolón de la cara sur',5),A('largos','6a','vista',160,'Vía de los diedros',6),A('largos','6a','segundo',90,'Gran placa',8),A('largos','6a+','vista',35,'Arista del pilar',7),
-    A('clasica','5a','segundo',220,'Clásica del canal',4),A('clasica','5b','vista',110,'Fisura de la torre',5),A('clasica','5c','vista',25,'Diedro de la aguja',6),
-    {...A('alpinismo','','cima',1500,'Ruta normal por la Renclusa'),peak:'Aneto',alt:3404,gain:1350,zone:'Pirineo'},
-    {...A('alpinismo','','cima',1200,'Desde el Refugio Poqueira'),peak:'Mulhacén',alt:3479,gain:1100,zone:'Sierra Nevada'},
-    {...A('alpinismo','F','cima',900,'Ruta normal'),peak:'Monte Perdido',alt:3355,gain:1500,zone:'Pirineo'},
-    {...A('alpinismo','PD','cima',700,'Glaciar de Ossoue'),peak:'Vignemale',alt:3298,gain:1300,zone:'Pirineo'},
-    {...A('alpinismo','F+','cima',500,'Desde el Refugio Vittorio Emanuele'),peak:'Gran Paradiso',alt:4061,gain:1300,zone:'Alpes'},
-    {...A('alpinismo','PD','cima',340,'Corredor nordeste'),peak:'Balaitús',alt:3144,gain:1400,zone:'Pirineo'},
-    {...A('alpinismo','PD+','cima',160,'Cresta de los gendarmes'),peak:'Posets',alt:3375,gain:1600,zone:'Pirineo'},
-    {...A('alpinismo','AD-','retirada',70,'Goulotte del circo'),peak:'Monte Perdido',alt:3355,gain:900,zone:'Pirineo'},
-    {...A('alpinismo','AD-','cima',28,'Corredor central'),peak:'Peñalara',alt:2428,gain:600,zone:'Guadarrama'},
-    {...A('alpinismo','AD','cima',12,'Corredor norte'),peak:'Monte Perdido',alt:3355,gain:1500,zone:'Pirineo'}
-  ];
-  for(const [v,d] of [[520,300],[560,180],[600,90],[640,20]])pr.push(T('vam',v,d));
-  for(const [v,d] of [[62,300],[58,150],[55,20]])pr.push(T('fcr',v,d));
-  for(const [v,d] of [[7.1,200],[6.6,60],[6.4,12]])pr.push(T('z2',v,d));
-  for(const [v,d] of [[85,250],[95,150],[102,60],[108,10]])pr.push(T('dedos',v,d));
-  for(const [v,d] of [[45,200],[60,60],[70,12]])pr.push(T('barra',v,d));
-  for(const [v,d] of [[8,200],[10,40]])pr.push(T('tobillo',v,d));
-  for(const [v,d] of [[5,150],[8,30]])pr.push(T('pierna',v,d));
-  pr.push({id:'p'+(n++),demo:1,k:'dolor',zona:'Dedos / poleas',v:3,date:m(6),note:'A2 anular tras sesión de regletas'});
-  pr.push({id:'p'+(n++),demo:1,k:'dolor',zona:'Rodilla',v:2,date:m(20),note:'Bajando escaleras'});
-  const lv={},at={};
-  const pat={b:3,n:2,l:2,t:1,d:2,r:0,s:2,i:1,g:1,a:1,m:1};
-  [...SKALL('V'),...SKALL('H')].forEach(([k],i)=>{const v=Math.max(0,Math.min(3,pat[k[0]]+((i*7)%4===0?1:(i*5)%6===0?-1:0)));lv[k]=v;if(v)at[k]=m((i*37)%260)});
-  const mlv={},mat={};MALL.forEach(([k],i)=>{const v=[2,2,1,1,2,2,1,1,1,1,1,0,1,2,0,1,2,1][i]??1;mlv[k]=v;if(v)mat[k]=m((i*29)%200)});
-  [[80,6,4,2,'none','Primer 6b+ a vista, bloqueado en el último seguro'],[62,5,5,4,'seguir','Caídas en el desplome antes de probar'],[45,7,4,0,'retirada','Goulotte del circo: hielo hueco, nos dimos la vuelta'],[33,4,6,3,'seguir',''],[28,5,6,0,'seguir','Corredor central, buen ritmo'],[18,3,7,5,'none','Sesión de caídas en el rocódromo'],[9,4,7,2,'none',''],[12,4,7,0,'seguir','Monte Perdido: hora de retirada a las 11, cima a las 10:20']]
-    .forEach(([d,mi,co,ca,dec,note])=>pr.push({id:'p'+(n++),demo:1,k:'mente',date:m(d),miedo:mi,conf:co,caidas:ca,dec,note}));
-  return {prog:pr,skills:{lv,at},mind:{lv:mlv,at:mat}};
-}
+function demoProg(){return {prog:[],skills:{lv:{},at:{}},mind:{lv:{},at:{}}}}
 const P=()=>pDemo()?(DP||=demoProg()).prog:prog;
 const skills=()=>pDemo()?(DP||=demoProg()).skills:migSk(cfg.skills);
 const mind=()=>pDemo()?(DP||=demoProg()).mind:(cfg.mind?{lv:{...cfg.mind.lv},at:{...cfg.mind.at}}:{lv:{},at:{}});
