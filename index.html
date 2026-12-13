@@ -460,6 +460,7 @@ let showOther=false;
 const D={};for(const k in PROFS){D[k]={ev:[],prog:[],cfg:{},loaded:false};try{const c=JSON.parse(localStorage.getItem('cordada.'+k)||'null');if(c){D[k]={ev:c.ev||[],prog:c.prog||[],cfg:c.cfg||{},loaded:true}}}catch{}}
 let events=D[prof].ev,db=null,path=null,loaded=D[prof].loaded;
 let KEY='';try{KEY=localStorage.getItem('cordada.key')||''}catch{}
+if(!KEY&&window.CORDADA_CONFIG&&window.CORDADA_CONFIG.clave)KEY=window.CORDADA_CONFIG.clave;
 {const m=location.hash.match(/c=([A-Za-z0-9]{16,})/)||location.search.match(/[?&]c=([A-Za-z0-9]{16,})/);if(m){KEY=m[1];try{localStorage.setItem('cordada.key',KEY)}catch{}history.replaceState(null,'',location.pathname)}}
 const col=(p,c)=>'cordadas/'+KEY+'/profiles/'+p+'/'+c;
 let view=new Date();view.setDate(1);
