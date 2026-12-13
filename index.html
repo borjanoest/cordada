@@ -426,7 +426,7 @@ h1,h2,h3,.bar h2,#vProg h2{letter-spacing:.4px}
   <form id="lgForm" autocomplete="off">
     <h2><svg viewBox="0 0 40 40" width="38" height="38" aria-hidden="true"><path d="M2 34 16 9l8 13 4-6 10 18Z" fill="#e0612a"/><path d="M16 9l5 8-5-3-4 4Z" fill="#fff"/></svg>Cordada</h2>
     <p class="sub">Esta web es privada. Abre el enlace que te ha pasado tu compañero de cordada, o pégalo aquí.</p>
-    <label for="lgKey">Enlace de la cordada</label><input class="f" id="lgKey" required placeholder="https://borjanoest.github.io/cordada/#c=…">
+    <label for="lgKey">Enlace de la cordada</label><input class="f" id="lgKey" required autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" placeholder="https://borjanoest.github.io/cordada/#c=…">
     <p class="err" id="lgErr" role="alert"></p>
     <button type="submit" class="save">Entrar</button>
     <button type="button" class="lnk" id="lgLocal">Usar sin compartir, solo en este dispositivo</button>
@@ -997,7 +997,7 @@ if(!window.firebase||!CFG.firebase||!CFG.firebase.apiKey){
 }else if(KEY){connect()}
 else{
   $('#login').hidden=false;
-  $('#lgForm').onsubmit=e=>{e.preventDefault();const v=$('#lgKey').value.trim(),m=v.match(/c=([A-Za-z0-9]{16,})/)||v.match(/^([A-Za-z0-9]{16,})$/);
+  $('#lgForm').onsubmit=e=>{e.preventDefault();const v=$('#lgKey').value.replace(/\s+/g,''),m=v.match(/c=([A-Za-z0-9]{16,})/i)||v.match(/([A-Za-z0-9]{24,})/);
     if(!m){$('#lgErr').textContent='Ese enlace no es válido. Pide a tu compañero que te lo copie de nuevo.';return}
     KEY=m[1];try{localStorage.setItem('cordada.key',KEY)}catch{}connect()};
   $('#lgLocal').onclick=()=>{$('#login').hidden=true;showMsg('Modo local: los datos se guardan solo en este dispositivo. Abre el enlace de la cordada para compartirlos.');allLoaded()};
